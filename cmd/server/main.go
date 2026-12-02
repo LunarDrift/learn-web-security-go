@@ -16,6 +16,7 @@ import (
 	"github.com/bootdotdev/learn-web-security/internal/database"
 	"github.com/bootdotdev/learn-web-security/internal/httpserver"
 	"github.com/bootdotdev/learn-web-security/internal/logging"
+	"github.com/bootdotdev/learn-web-security/internal/storage"
 )
 
 func main() {
@@ -40,7 +41,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer databaseConnection.Close()
+	defer databaseConnection.Close() //nolint:errcheck
 	if err := database.Migrate(ctx, databaseConnection); err != nil {
 		return err
 	}
@@ -49,20 +50,26 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer appLogger.Close()
+	defer appLogger.Close() //nolint:errcheck
+
+	encryptionKeyring, err := storage.NewKeyring(appConfig.ActiveEncryptionKeyVersion, appConfig.EncryptionKeys)
+	if err != nil {
+		return fmt.Errorf("create encryption keyring: %w", err)
+	}
 	application, err := httpserver.New(databaseConnection, appLogger, httpserver.Options{
 		AppOrigin:               appConfig.AppOrigin,
+		TrustedProxyHops:        appConfig.TrustedProxyHops,
 		MaxPublicProductResults: appConfig.MaxPublicProductResults,
 		MaxRequestBodyBytes:     appConfig.MaxRequestBodyBytes,
 		MaxUploadBytes:          appConfig.MaxUploadBytes,
 		PawPalAPIKey:            appConfig.PawPalAPIKey,
 		AcornFulfillmentDelay:   appConfig.AcornFulfillmentDelay,
+		EncryptionKeyring:       encryptionKeyring,
 		DownloadSigningKey:      appConfig.DownloadSigningKey,
 		DataDirectory:           filepath.Join(workingDirectory, "data"),
 		FixtureDirectory:        filepath.Join(workingDirectory, "data", "fixtures"),
 		TemplateDirectory:       filepath.Join(workingDirectory, "web", "templates"),
 		PublicDirectory:         filepath.Join(workingDirectory, "web", "public"),
-		TrustedProxyHops:        appConfig.TrustedProxyHops,
 	})
 	if err != nil {
 		return err
