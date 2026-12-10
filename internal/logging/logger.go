@@ -19,12 +19,19 @@ type Logger struct {
 const redactedValue = "[REDACTED]"
 
 var sensitiveFields = map[string]struct{}{
-	"sessionId":   {},
-	"resetToken":  {},
-	"resetLink":   {},
-	"secret":      {},
-	"adminNotes":  {},
-	"storagePath": {},
+	"sessionId":          {},
+	"resetToken":         {},
+	"resetLink":          {},
+	"secret":             {},
+	"adminNotes":         {},
+	"storagePath":        {},
+	"email":              {},
+	"shippingName":       {},
+	"shippingAddress":    {},
+	"shippingCity":       {},
+	"shippingRegion":     {},
+	"shippingPostalCode": {},
+	"originalName":       {},
 }
 
 func redact(fields map[string]any) map[string]any {
