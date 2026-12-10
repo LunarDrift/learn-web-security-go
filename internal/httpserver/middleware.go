@@ -1,5 +1,3 @@
-//lint:file-ignore U1000 Some code in this file is used later
-
 package httpserver
 
 import (
@@ -228,9 +226,17 @@ func (limiter *fixedWindowLimiter) reject(responseWriter http.ResponseWriter, re
 }
 
 func fixedWindowRateLimiter(options rateLimitOptions) middleware {
-	validateRateLimitOptions(options)
+	fixedWindowLimiter := newFixedWindowLimiter(options)
 	return func(next http.Handler) http.Handler {
-		return next
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			state, limited := fixedWindowLimiter.consume(r)
+			if limited {
+				fixedWindowLimiter.reject(w, r, state)
+				return
+			}
+			setRateLimitHeaders(w, state)
+			next.ServeHTTP(w, r)
+		})
 	}
 }
 
